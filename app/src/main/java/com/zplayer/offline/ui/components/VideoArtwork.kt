@@ -67,7 +67,9 @@ private fun videoFrame(context: android.content.Context, uri: android.net.Uri, w
             android.media.ThumbnailUtils.OPTIONS_RECYCLE_INPUT) }
     } catch (_: RuntimeException) {
         null
-    } finally { runCatching { reader.release() } }
+    } finally {
+        try { reader.release() } catch (_: java.io.IOException) { /* Provider already closed. */ }
+    }
 }
 
 @Suppress("DEPRECATION")

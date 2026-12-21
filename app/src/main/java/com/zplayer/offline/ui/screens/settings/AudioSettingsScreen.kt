@@ -7,9 +7,10 @@ import com.zplayer.offline.media.LocalOptions
 internal fun AudioSettingsScreen() {
     val options = LocalOptions.current
     SettingsDetailColumn {
-        ToggleSetting("Background playback", options.backgroundAudio) { options.backgroundAudio = it }
-        ChoiceSetting("Preferred audio language", options.audioLanguage, listOf("System", "English", "Burmese")) { options.audioLanguage = it }
+        SettingsHeading("Listening")
+        NotificationControls()
+        ChoiceSetting("Preferred audio language", options.audioLanguage, listOf("System", "English", "Burmese", "Japanese", "Korean", "Chinese")) { options.audioLanguage = it }
         SettingsInfo("Audio tracks", "Choose an audio track embedded in the current video from the player controls.")
-        SettingsInfo("Volume", "Swipe vertically in the player to change media volume. Mute is available in player options.")
+        SettingsInfo("Volume", "Choose which side controls volume under Player. Use Mute in the toolbar to silence just this video.")
     }
 }

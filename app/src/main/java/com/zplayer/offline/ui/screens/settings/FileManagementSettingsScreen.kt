@@ -7,6 +7,11 @@ import com.zplayer.offline.media.LocalOptions
 internal fun FileManagementSettingsScreen() {
     val options = LocalOptions.current
     SettingsDetailColumn {
+        SettingsHeading("Layout")
+        ChoiceSetting("Folders", if (options.folderGrid) "Grid" else "List", listOf("List", "Grid")) { options.folderGrid = it == "Grid" }
+        ChoiceSetting("Library", if (options.grid) "Grid" else "List", listOf("List", "Grid")) { options.grid = it == "Grid" }
+        ChoiceSetting("Thumbnail size", options.thumbnail, listOf("Small", "Medium", "Large")) { options.thumbnail = it }
+        SettingsHeading("Visible details")
         ToggleSetting("Show files hidden in Z Player", options.showHidden) { options.showHidden = it }
         ToggleSetting("Show thumbnails", options.thumbnails) { options.thumbnails = it }
         ToggleSetting("Show file extensions", options.extensions) { options.extensions = it }

@@ -94,7 +94,7 @@ internal suspend fun changeDirectory(resolver: ContentResolver, operation: Strin
                     copyDirectory(resolver, source, copy)
                     complete = true
                 } finally {
-                    if (!complete) runCatching { DocumentsContract.deleteDocument(resolver, copy) }
+                    if (!complete) resolver.discardPartialCopy(copy)
                 }
             }
         }

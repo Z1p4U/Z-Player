@@ -1,6 +1,7 @@
 package com.zplayer.offline
 
-import android.app.PictureInPictureParams
+import androidx.core.net.toUri
+import androidx.compose.runtime.mutableLongStateOf
 import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +12,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +25,7 @@ import androidx.core.view.WindowCompat
 import com.zplayer.offline.media.PlayerPreferences
 import com.zplayer.offline.media.PlaybackProgressStore
 import com.zplayer.offline.media.hasVideoAccess
+import com.zplayer.offline.media.persistIfSupported
 import com.zplayer.offline.media.requiredVideoPermissions
 import com.zplayer.offline.ui.ZPlayerApp
 import com.zplayer.offline.ui.ZPlayerTheme
@@ -32,7 +35,7 @@ class MainActivity : ComponentActivity() {
     private var darkThemeEnabled by mutableStateOf(false)
     private var activeVideoUri by mutableStateOf<String?>(null)
     private var activeVideoTitle by mutableStateOf("")
-    private var activeVideoPositionMs by mutableStateOf(0L)
+    private var activeVideoPositionMs by mutableLongStateOf(0L)
     private lateinit var playerPreferences: PlayerPreferences
     private lateinit var playbackProgressStore: PlaybackProgressStore
 
@@ -52,13 +55,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         playerPreferences = PlayerPreferences(this)
         playbackProgressStore = PlaybackProgressStore(this)
         darkThemeEnabled = playerPreferences.isDarkTheme()
         libraryAccessGranted = hasVideoAccess(this)
 
         val options = LibraryOptions(this)
+        // Activity reapplies this style on rotation, including after leaving full-screen video.
+        val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { res ->
+            val systemDark = (res.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            activeVideoUri != null || (if (options.followSystem) systemDark else darkThemeEnabled)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         if (savedInstanceState == null) openIncoming(intent)
         savedInstanceState?.getString("uri")?.let { startVideo(it, savedInstanceState.getString("title").orEmpty(), 0L) }
         setContent {
@@ -69,9 +77,7 @@ class MainActivity : ComponentActivity() {
             }
             val openVideo = rememberLauncherForActivityResult(com.zplayer.offline.media.OpenLocalDocument()) { uri ->
                 if (uri != null) {
-                    runCatching {
-                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
+                    contentResolver.persistIfSupported(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val title = queryDisplayName(uri) ?: uri.lastPathSegment ?: "Selected video"
                     val canonical = if (libraryAccessGranted && android.os.Build.VERSION.SDK_INT >= 29)
                         runCatching { android.provider.MediaStore.getMediaUri(this@MainActivity, uri) }.getOrNull() else null
@@ -131,12 +137,12 @@ class MainActivity : ComponentActivity() {
     private fun startVideo(uri: String, title: String, positionMs: Long) {
         activeVideoUri = uri
         activeVideoTitle = title
-        activeVideoPositionMs = if (!playerPreferences.rememberPosition()) {
+        activeVideoPositionMs = if (positionMs < 0L || !playerPreferences.rememberPosition()) {
             0L
         } else if (positionMs > 0L) {
             positionMs
         } else {
-            playbackProgressStore.position(android.net.Uri.parse(uri))
+            playbackProgressStore.position(uri.toUri())
         }
     }
 

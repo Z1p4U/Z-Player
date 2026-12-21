@@ -11,6 +11,7 @@ internal fun PrivacySettingsScreen() {
     SettingsDetailColumn {
         ToggleSetting("Save playback history", options.saveHistory) { options.saveHistory = it }
         if (options.searches.isNotEmpty()) TextButton(options::clearSearches) { Text("Clear recent searches") }
-        SettingsInfo("Offline by design", "The app has no internet permission, ads, or analytics. Playback history stays on this device.")
+        SettingsInfo("Local playback", "Your library and playback history stay on this device. Playing a video on your phone works offline.")
+        SettingsInfo("Cast to TV", "Casting uses network access. Only share on trusted Wi-Fi. Anyone on the same subnet with the temporary link can read the chosen video until you stop sharing. Google Cast uses Google Play services.")
     }
 }

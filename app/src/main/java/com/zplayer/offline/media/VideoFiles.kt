@@ -6,6 +6,25 @@ import android.provider.DocumentsContract
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
+/** Some providers grant access for the current session only. */
+internal fun ContentResolver.persistIfSupported(uri: Uri, flags: Int) {
+    try {
+        takePersistableUriPermission(uri, flags)
+    } catch (_: SecurityException) {
+        // The temporary grant still works. The caller checks write access separately.
+    }
+}
+
+internal fun ContentResolver.discardPartialCopy(uri: Uri) {
+    // Cleanup must not replace the original copy failure or cancellation.
+    val deleted = try {
+        DocumentsContract.deleteDocument(this, uri)
+    } catch (_: Exception) {
+        false
+    }
+    if (!deleted) android.util.Log.w("ZPlayer", "The document provider could not remove a partial copy.")
+}
+
 /** Always creates a new document. A failed transfer removes only its own partial copy. */
 internal suspend fun copyToFolder(resolver: ContentResolver, video: VideoFile, tree: Uri) {
     val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -16,7 +35,7 @@ internal suspend fun copyToFolder(resolver: ContentResolver, video: VideoFile, t
         writeCopy(resolver, video.uri, target)
         complete = true
     } finally {
-        if (!complete) runCatching { DocumentsContract.deleteDocument(resolver, target) }
+        if (!complete) resolver.discardPartialCopy(target)
     }
 }
 

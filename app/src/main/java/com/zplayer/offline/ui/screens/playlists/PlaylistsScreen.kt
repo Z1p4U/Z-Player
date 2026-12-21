@@ -1,7 +1,6 @@
 package com.zplayer.offline.ui.screens.playlists
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,9 +42,10 @@ internal fun PlaylistsScreen(videos: List<VideoFile>, close: () -> Unit, play: (
         if (list == null) LazyColumn {
             if (options.playlists.isEmpty()) item { Text("No playlists yet", Modifier.padding(16.dp)) }
             items(options.playlists, key = { it.id }) { entry ->
-                ListItem(modifier = Modifier.clickable { playlistId = entry.id }, headlineContent = { Text(entry.name) },
+                ListItem(onClick = { playlistId = entry.id },
                     supportingContent = { Text("${entry.videos.size} videos") },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
+                    leadingContent = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) }
+                ) { Text(entry.name) }
             }
         } else {
             PlaylistDetailScreen(list, videos, play)

@@ -6,5 +6,5 @@ enum class DecoderMode(
 ) {
     HW("HW", "Prioritize hardware-accelerated codecs"),
     HW_PLUS("HW+", "Use Android's preferred decoder order"),
-    SOFTWARE("Software", "Prefer available software codecs; fall back if needed"),
+    SOFTWARE("Software", "Use bundled FFmpeg decoders for supported video and audio"),
 }

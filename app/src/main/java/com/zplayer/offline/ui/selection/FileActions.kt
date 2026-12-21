@@ -103,7 +103,10 @@ internal fun VideoOperation(operation: String, files: List<VideoFile>, close: ()
     var run by remember { mutableIntStateOf(0) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            if (operation == "Delete" && Build.VERSION.SDK_INT >= 30) cursor = pendingUntil
+            if (operation == "Delete" && Build.VERSION.SDK_INT >= 30) {
+                options.bookmarks.forget(files.subList(cursor, pendingUntil).map { it.uri.toString() })
+                cursor = pendingUntil
+            }
             grantedUntil = pendingUntil
             run++
         } else busy = false
@@ -116,7 +119,7 @@ internal fun VideoOperation(operation: String, files: List<VideoFile>, close: ()
     }
     val writeAccess = rememberLauncherForActivityResult(OpenLocalDocument()) { uri ->
         if (uri == files.getOrNull(cursor)?.uri && uri != null) {
-            runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            resolver.persistIfSupported(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             if (context.checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) ==
                 PackageManager.PERMISSION_GRANTED) run++ else { busy = false; error = "The selected provider only grants read access." }
         } else { busy = false; if (uri != null) error = "Choose the selected video to grant access." }
@@ -162,9 +165,10 @@ internal fun VideoOperation(operation: String, files: List<VideoFile>, close: ()
                         else editVideo(context, file, operation, destination, name.trim(), parent)
                     }
                     if (changedUri != null) {
-                        runCatching { resolver.takePersistableUriPermission(changedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                        resolver.persistIfSupported(changedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         options.replaceVideoUri(file.uri.toString(), changedUri.toString())
                     }
+                    if (operation == "Delete") options.bookmarks.forget(listOf(file.uri.toString()))
                     parent = null
                 } catch (e: SecurityException) {
                     if (Build.VERSION.SDK_INT == 29 && e is RecoverableSecurityException && cursor >= grantedUntil) {

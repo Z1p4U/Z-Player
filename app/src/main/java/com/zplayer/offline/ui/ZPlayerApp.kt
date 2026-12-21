@@ -37,12 +37,14 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.net.toUri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.zplayer.offline.media.DecoderMode
 import com.zplayer.offline.media.LocalOptions
 import com.zplayer.offline.media.MediaRepository
 import com.zplayer.offline.media.PlaybackProgressStore
+import com.zplayer.offline.media.PlayOrder
 import com.zplayer.offline.media.PlayerPreferences
 import com.zplayer.offline.media.VideoFile
 import com.zplayer.offline.ui.components.ArtworkCache
@@ -87,7 +89,7 @@ fun ZPlayerApp(
     var rememberPosition by rememberSaveable { mutableStateOf(preferences.rememberPosition()) }
     var refreshing by remember { mutableStateOf(false) }
     var refreshCounter by remember { mutableIntStateOf(0) }
-    DisposableEffect(context, libraryAccessGranted) {
+    DisposableEffect(context, libraryAccessGranted, activeVideoUri == null) {
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         val refresh = Runnable { refreshCounter++ }
         val observer = object : android.database.ContentObserver(handler) {
@@ -96,7 +98,7 @@ fun ZPlayerApp(
                 handler.postDelayed(refresh, 250)
             }
         }
-        val registered = libraryAccessGranted && runCatching {
+        val registered = activeVideoUri == null && libraryAccessGranted && runCatching {
             context.contentResolver.registerContentObserver(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
         }.isSuccess
         onDispose {
@@ -163,15 +165,24 @@ fun ZPlayerApp(
     }
 
     if (activeVideoUri != null) {
-        val playlist = queue.ifEmpty { videoFiles.map { it.uri.toString() } }
-        val current = playlist.indexOf(activeVideoUri)
-        fun adjacent(step: Int): VideoFile? = if (current < 0) null else playlist.getOrNull(current + step)?.let { id ->
-            videoFiles.firstOrNull { it.uri.toString() == id }
+        // Keep one order for this viewing session so Previous retraces the shuffled queue.
+        var order by remember { mutableStateOf(if (options.repeat) PlayOrder.ONE else PlayOrder.NORMAL) }
+        val available = remember(videoFiles) { videoFiles.associateBy { it.uri.toString() } }
+        val playlist = remember(queue, available, order) {
+            val ids = if (queue.isEmpty()) available.keys.toList() else queue.filter { it in available }
+            order.arrange(ids, activeVideoUri)
+        }
+        fun adjacent(step: Int, automatic: Boolean = false): (() -> Unit)? {
+            val id = order.neighbor(playlist, activeVideoUri, step) ?: return null
+            val file = available[id] ?: return null
+            return { onStartVideo(id, file.name, if (automatic) -1L else file.positionMs) }
         }
         key(activeVideoUri) { PlayerScreen(
-            advanceQueue = explicitQueue,
-            previous = adjacent(-1)?.let { file -> { onStartVideo(file.uri.toString(), file.name, file.positionMs) } },
-            next = adjacent(1)?.let { file -> { onStartVideo(file.uri.toString(), file.name, file.positionMs) } },
+            order = order, queueSize = if (activeVideoUri in available) playlist.size else 1,
+            onOrderChange = { order = it },
+            onEnded = if (order.advance(explicitQueue || options.nextVideo)) adjacent(1, automatic = true) else null,
+            previous = adjacent(-1),
+            next = adjacent(1),
             uri = activeVideoUri,
             title = activeVideoTitle,
             initialPositionMs = activeVideoPositionMs,
@@ -190,7 +201,7 @@ fun ZPlayerApp(
             },
             onSavePosition = { position, duration ->
                 progressStore.save(
-                    android.net.Uri.parse(activeVideoUri),
+                    activeVideoUri.toUri(),
                     position,
                     duration,
                     rememberPosition = rememberPosition,

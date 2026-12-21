@@ -26,7 +26,7 @@ internal fun AboutScreen() {
             }
             Column {
                 Text("Z Player", style = MaterialTheme.typography.titleLarge)
-                Text("Version 0.3.1", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Version 0.7.0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         SettingsInfo("Built for Android", "Offline video playback with Kotlin, Jetpack Compose, and Media3.")

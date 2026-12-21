@@ -8,6 +8,8 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.IBinder
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import com.zplayer.offline.MainActivity
 import com.zplayer.offline.R
 
@@ -46,25 +48,32 @@ class PlaybackService : Service() {
         return START_NOT_STICKY
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     private fun publish() {
         val media = player
         val playing = media?.isPlaying == true
-        val toggle = if (playing) "pause" else "play"
+        val showPlay = Util.shouldShowPlayButton(media)
+        val toggle = if (showPlay) "play" else "pause"
         val action = PendingIntent.getService(this, 0, Intent(this, PlaybackService::class.java).setAction(toggle),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, media?.duration?.coerceAtLeast(0) ?: 0).build())
+        val state = when {
+            playing -> PlaybackState.STATE_PLAYING
+            media?.playbackState == Player.STATE_BUFFERING && !showPlay -> PlaybackState.STATE_BUFFERING
+            else -> PlaybackState.STATE_PAUSED
+        }
         session.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
             PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO).setState(
-            if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, media?.currentPosition ?: 0,
-            if (playing) media?.playbackParameters?.speed ?: 1f else 0f).build())
+            state, media?.currentPosition ?: 0,
+            if (playing) media.playbackParameters.speed else 0f).build())
         session.setSessionActivity(open)
         val notice = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_player_mark)
-            .setContentTitle(title).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(playing)
+            .setContentTitle(title).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!showPlay)
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this,
-                if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play), toggle, action).build())
+                if (showPlay) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause), toggle, action).build())
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0)).build()
         startForeground(201, notice)
     }

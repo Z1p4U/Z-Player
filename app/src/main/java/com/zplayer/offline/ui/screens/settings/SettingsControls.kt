@@ -1,6 +1,9 @@
 package com.zplayer.offline.ui.screens.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,28 +29,38 @@ import com.zplayer.offline.ui.components.PopupPanel
 
 @Composable
 internal fun SettingsDetailColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
 }
 
 @Composable
-internal fun ToggleSetting(label: String, checked: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked, change)
+internal fun SettingsHeading(text: String) {
+    Text(text, Modifier.padding(top = 12.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+}
+
+@Composable
+internal fun ToggleSetting(label: String, checked: Boolean, summary: String? = null, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = change)
+        .heightIn(min = 52.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(label)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked, onCheckedChange = null)
     }
 }
 
 @Composable
 internal fun ChoiceSetting(label: String, value: String, choices: List<String>, change: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 52.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp))
         Text(value, color = MaterialTheme.colorScheme.primary)
     }
-    if (open) PopupPanel({ open = false }) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+    if (open) PopupPanel({ open = false }, title = label) {
         choices.forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable { change(option); open = false }.padding(vertical = 10.dp),
+            Row(Modifier.fillMaxWidth().clickable { change(option); open = false }.heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.RadioButton(option == value, onClick = null)
                 Text(option, Modifier.padding(start = 12.dp))
@@ -58,7 +71,7 @@ internal fun ChoiceSetting(label: String, value: String, choices: List<String>, 
 
 @Composable
 internal fun SettingsInfo(title: String, detail: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold)
         Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }

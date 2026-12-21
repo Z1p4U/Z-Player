@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
@@ -75,7 +75,7 @@ internal fun SortChoices(selected: VideoSort, choose: (VideoSort) -> Unit) {
                             VideoSort.RESOLUTION -> Icons.Default.HighQuality
                             VideoSort.PATH -> Icons.Default.FolderOpen
                             VideoSort.FRAME_RATE -> Icons.Default.Speed
-                            VideoSort.TYPE -> Icons.Default.InsertDriveFile
+                            VideoSort.TYPE -> Icons.AutoMirrored.Filled.InsertDriveFile
                         }
                         val active = selected == option
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))

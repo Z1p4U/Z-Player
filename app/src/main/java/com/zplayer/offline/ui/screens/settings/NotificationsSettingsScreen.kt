@@ -4,10 +4,8 @@ import androidx.compose.runtime.Composable
 import com.zplayer.offline.media.LocalOptions
 
 @Composable
-internal fun NotificationsSettingsScreen() {
+internal fun NotificationControls() {
     val options = LocalOptions.current
-    SettingsDetailColumn {
-        ToggleSetting("Background playback and media controls", options.backgroundAudio) { options.backgroundAudio = it }
-        SettingsInfo("Playback controls", "Keep playing outside the app and control playback from the notification or lock screen.")
-    }
+    ToggleSetting("Background playback", options.backgroundAudio,
+        "Keep playing with notification and lock screen controls.") { options.backgroundAudio = it }
 }

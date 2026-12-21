@@ -1,6 +1,7 @@
 package com.zplayer.offline.media
 
 import android.content.Context
+import androidx.core.content.edit
 import android.net.Uri
 
 class PlaybackProgressStore(context: Context) {
@@ -18,23 +19,23 @@ class PlaybackProgressStore(context: Context) {
     fun save(uri: Uri, positionMs: Long, durationMs: Long, rememberPosition: Boolean = true, recordHistory: Boolean = true) {
         val safePosition = positionMs.coerceAtLeast(0L)
         val isNearEnd = durationMs > 0L && safePosition >= (durationMs - 1_000L).coerceAtLeast(0L)
-        preferences.edit().apply {
+        preferences.edit {
             if (recordHistory) putLong(historyKey(uri), System.currentTimeMillis())
             if (!rememberPosition || safePosition < 1_000L || isNearEnd) remove(key(uri))
             else putLong(key(uri), safePosition)
-        }.apply()
+        }
     }
 
     fun clearSavedPositions() {
-        preferences.edit().apply {
+        preferences.edit {
             preferences.all.keys.filter { it.startsWith("resume:") }.forEach(::remove)
-        }.apply()
+        }
     }
 
     fun clearHistory() {
-        preferences.edit().apply {
+        preferences.edit {
             preferences.all.keys.filter { it.startsWith("history:") }.forEach(::remove)
-        }.apply()
+        }
     }
 
     // Older builds indexed all volumes through the aggregate external collection.
@@ -45,7 +46,10 @@ class PlaybackProgressStore(context: Context) {
             val old = prefix + uri.toString().replace("/external_primary/", "/external/")
             if (preferences.contains(old)) {
                 val value = preferences.getLong(old, 0L)
-                preferences.edit().putLong(current, value).remove(old).apply()
+                preferences.edit {
+                    putLong(current, value)
+                    remove(old)
+                }
                 return value
             }
         }

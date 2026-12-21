@@ -5,14 +5,16 @@ plugins {
 
 android {
     namespace = "com.zplayer.offline"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.zplayer.offline"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 6
-        versionName = "0.3.1"
+        targetSdk = 37
+        versionCode = 12
+        versionName = "0.7.0"
     }
 
     buildTypes {
@@ -45,6 +47,11 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.inspector)
+    implementation(libs.nextlib.ffmpeg)
+    implementation(libs.google.cast)
+    implementation(libs.androidx.mediarouter)
 
+    testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

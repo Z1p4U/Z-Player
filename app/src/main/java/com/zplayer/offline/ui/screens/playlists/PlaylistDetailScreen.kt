@@ -48,9 +48,6 @@ internal fun PlaylistDetailScreen(list: VideoPlaylist, videos: List<VideoFile>, 
                         else if (video != null) play(playable.dropWhile { it.uri != video.uri })
                     },
                 ),
-                headlineContent = {
-                    Text(video?.name ?: "Unavailable video", maxLines = 2, overflow = TextOverflow.Ellipsis)
-                },
                 trailingContent = {
                     if (checked == true) SelectionMark()
                     else if (selection == null) {
@@ -59,7 +56,9 @@ internal fun PlaylistDetailScreen(list: VideoPlaylist, videos: List<VideoFile>, 
                         }
                     }
                 },
-            )
+            ) {
+                Text(video?.name ?: "Unavailable video", maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
